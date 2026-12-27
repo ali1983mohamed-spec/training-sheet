@@ -627,31 +627,57 @@
 
     .card-top {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      flex-direction: column;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+      padding-bottom: 6px;
       margin-bottom: 8px;
-      gap: 8px;
+      gap: 5px;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .card-logo {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 50%;
     }
 
     .card-header-sub {
       font-weight: 700;
       color: #334155;
-      font-size: 11px;
-      line-height: 1.4;
+      font-size: 10px;
+      line-height: 1.35;
+      white-space: nowrap;
     }
 
     .card-header-dept {
       color: var(--teal-dark);
     }
 
+    .card-title-wrap {
+      text-align: center;
+    }
+
     .card-title-badge {
       display: inline-block;
-      padding: 4px 12px;
+      padding: 2px 14px;
       border-radius: 6px;
       font-weight: 700;
-      font-size: 17px;
+      font-size: 13.5px;
       color: #ffffff;
       white-space: nowrap;
     }
@@ -805,8 +831,9 @@
 
     /* Density scaling */
     .density-6 .doc-card { padding: 9px 11px; }
-    .density-6 .card-header-sub { font-size: 9px; line-height: 1.25; }
-    .density-6 .card-title-badge { font-size: 13px; padding: 2px 8px; }
+    .density-6 .card-logo { width: 28px; height: 28px; }
+    .density-6 .card-header-sub { font-size: 8.5px; }
+    .density-6 .card-title-badge { font-size: 11px; padding: 1px 10px; }
     .density-6 .card-meta { font-size: 10.5px; padding: 5px 8px; gap: 4px; }
     .density-6 .ethics-intro { font-size: 10px; margin-bottom: 4px; }
     .density-6 .ethics-list { font-size: 10px; gap: 3px; line-height: 1.35; }
@@ -815,8 +842,9 @@
     .density-6 .card-footer { font-size: 9.5px; padding-top: 5px; }
 
     .density-2 .doc-card { padding: 20px 26px; }
-    .density-2 .card-header-sub { font-size: 13px; line-height: 1.5; }
-    .density-2 .card-title-badge { font-size: 22px; padding: 5px 16px; }
+    .density-2 .card-logo { width: 54px; height: 54px; }
+    .density-2 .card-header-sub { font-size: 12.5px; }
+    .density-2 .card-title-badge { font-size: 18px; padding: 4px 18px; }
     .density-2 .card-meta { font-size: 14px; padding: 10px 14px; gap: 8px; }
     .density-2 .ethics-intro { font-size: 13.5px; margin-bottom: 8px; }
     .density-2 .ethics-list { font-size: 13.5px; gap: 9px; line-height: 1.75; }
@@ -824,8 +852,9 @@
     .density-2 .card-footer { font-size: 13px; padding-top: 10px; }
 
     .density-1 .doc-card { padding: 34px 40px; }
-    .density-1 .card-header-sub { font-size: 15px; line-height: 1.6; }
-    .density-1 .card-title-badge { font-size: 30px; padding: 8px 24px; }
+    .density-1 .card-logo { width: 72px; height: 72px; }
+    .density-1 .card-header-sub { font-size: 15px; }
+    .density-1 .card-title-badge { font-size: 24px; padding: 6px 24px; }
     .density-1 .card-meta { font-size: 17px; padding: 14px 18px; gap: 12px; }
     .density-1 .ethics-intro { font-size: 16px; margin-bottom: 12px; }
     .density-1 .ethics-list { font-size: 17px; gap: 14px; line-height: 2; }
@@ -1143,7 +1172,31 @@
             <input type="text" id="adminDirectorName" class="text-input" placeholder="فارغ للتوقيع اليدوي" />
           </div>
         </div>
-      </section>
+
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+        <div class="field-label" style="margin-bottom:8px;">الشعارات</div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="toggleLogos" checked />
+          <span>إظهار الشعارات في البطاقة</span>
+        </label>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="uploadRightLogo" class="field-label">شعار اليمين (الإدارة)</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="file" id="uploadRightLogo" accept="image/*" class="text-input" style="font-size:11px;padding:4px;min-width:0;flex:1;" />
+              <button type="button" id="resetRightLogo" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;white-space:nowrap;">افتراضي</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="uploadLeftLogo" class="field-label">شعار اليسار (قسم التدريب / البرنامج)</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="file" id="uploadLeftLogo" accept="image/*" class="text-input" style="font-size:11px;padding:4px;min-width:0;flex:1;" />
+              <button type="button" id="resetLeftLogo" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;white-space:nowrap;">افتراضي</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     </aside>
 
@@ -1169,6 +1222,9 @@
     const STORAGE_KEY = 'abuqirqas_training_sheet_offline_v1';
 
     const DEFAULT_STATE = {
+      showLogos: true,
+      rightLogoSrc: 'logo-admin.png',
+      leftLogoSrc: 'logo-training.png',
       docMode: 'ethics',
       programName: '',
       traineeMode: 'blank',
@@ -1298,6 +1354,31 @@
       `;
     }
 
+    function renderHeaderHtml(titleText) {
+      const rightLogo = state.showLogos && state.rightLogoSrc
+        ? `<img src="${escapeHtml(state.rightLogoSrc)}" alt="شعار الإدارة" class="card-logo" />`
+        : '';
+      const leftLogo = state.showLogos && state.leftLogoSrc
+        ? `<img src="${escapeHtml(state.leftLogoSrc)}" alt="شعار قسم التدريب" class="card-logo" />`
+        : '';
+      return `
+              <div class="card-top">
+                <div class="card-header-row">
+                  <div class="card-header-brand">
+                    ${rightLogo}
+                    <div class="card-header-sub">
+                      <span>${escapeHtml(state.directorateName)}</span> | <span>${escapeHtml(state.adminName)}</span> | <span class="card-header-dept">${escapeHtml(state.deptName)}</span>
+                    </div>
+                  </div>
+                  ${leftLogo}
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-badge font-formal">${escapeHtml(titleText)}</div>
+                </div>
+              </div>
+      `;
+    }
+
     function renderEthicsCard(traineeName) {
       const progMinW = state.perPage === 1 ? 260 : state.perPage === 2 ? 200 : state.perPage === 6 ? 95 : 130;
       const nameMinW = state.perPage === 1 ? 260 : state.perPage === 2 ? 200 : state.perPage === 6 ? 95 : 130;
@@ -1317,16 +1398,7 @@
       return `
         <div class="cut-guide-cell">
           <article class="doc-card theme-${state.theme}">
-            <div class="card-top">
-              <div class="card-header-sub">
-                <div>${escapeHtml(state.directorateName)}</div>
-                <div>${escapeHtml(state.adminName)}</div>
-                <div class="card-header-dept">${escapeHtml(state.deptName)}</div>
-              </div>
-              <div>
-                <div class="card-title-badge font-formal">${escapeHtml(state.ethicsTitle)}</div>
-              </div>
-            </div>
+            ${renderHeaderHtml(state.ethicsTitle)}
 
             <div class="card-meta">
               <div class="meta-row">
@@ -1369,16 +1441,7 @@
       return `
         <div class="cut-guide-cell">
           <article class="doc-card theme-${state.theme}">
-            <div class="card-top">
-              <div class="card-header-sub">
-                <div>${escapeHtml(state.directorateName)}</div>
-                <div>${escapeHtml(state.adminName)}</div>
-                <div class="card-header-dept">${escapeHtml(state.deptName)}</div>
-              </div>
-              <div>
-                <div class="card-title-badge font-formal">إخلاء طرف متدرب</div>
-              </div>
-            </div>
+            ${renderHeaderHtml('إخلاء طرف متدرب')}
 
             <div class="clearance-body font-formal">
               <p>
@@ -1501,6 +1564,7 @@
       document.getElementById('themeClassic').classList.toggle('active', state.theme === 'classic');
       document.getElementById('themeModern').classList.toggle('active', state.theme === 'modern');
 
+      document.getElementById('toggleLogos').checked = state.showLogos !== false;
       document.getElementById('programName').value = state.programName;
       document.getElementById('singleTraineeName').value = state.singleTraineeName;
       document.getElementById('traineeListInput').value = state.traineeListText;
@@ -1586,6 +1650,50 @@
     }
 
     function bindEvents() {
+      document.getElementById('toggleLogos').addEventListener('change', (e) => {
+        state.showLogos = e.target.checked;
+        saveState();
+        renderPreview();
+      });
+
+      document.getElementById('uploadRightLogo').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.rightLogoSrc = reader.result;
+          saveState();
+          renderPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('uploadLeftLogo').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.leftLogoSrc = reader.result;
+          saveState();
+          renderPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('resetRightLogo').addEventListener('click', () => {
+        state.rightLogoSrc = 'logo-admin.png';
+        document.getElementById('uploadRightLogo').value = '';
+        saveState();
+        renderPreview();
+      });
+
+      document.getElementById('resetLeftLogo').addEventListener('click', () => {
+        state.leftLogoSrc = 'logo-training.png';
+        document.getElementById('uploadLeftLogo').value = '';
+        saveState();
+        renderPreview();
+      });
+
       document.getElementById('modeEthics').addEventListener('click', () => {
         state.docMode = 'ethics';
         saveState();
