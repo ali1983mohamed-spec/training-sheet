@@ -302,7 +302,7 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
     }
 
@@ -584,17 +584,17 @@
       grid-template-rows: 1fr 1fr;
     }
     .sheet-grid.cols-2-rows-2 {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: 1fr 1fr;
     }
     .sheet-grid.cols-2-rows-3 {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: 1fr 1fr 1fr;
     }
 
     .cut-guide-cell {
       display: flex;
-      flex-direction: column;
+      flex-direction: column; min-width: 0;
     }
 
     .show-cut-lines .cut-guide-cell {
@@ -611,7 +611,7 @@
       background: #ffffff;
       border-radius: 6px;
       padding: 14px 16px;
-      overflow: hidden;
+      overflow: hidden; min-width: 0;
     }
 
     .doc-card.theme-classic {
@@ -638,7 +638,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 6px; width: 100%;
     }
 
     .card-header-brand {
@@ -649,20 +649,20 @@
     }
 
     .card-logo {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       object-fit: contain;
       flex-shrink: 0;
       border-radius: 50%;
     }
 
     .card-header-sub {
-      font-weight: 700;
+      font-weight: 700; flex: 1; min-width: 0; text-align: center;
       color: #334155;
       font-size: 10px;
       line-height: 1.35;
       white-space: nowrap;
-    }
+    } .card-header-sub > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .card-header-dept {
       color: var(--teal-dark);
@@ -800,8 +800,8 @@
       display: flex;
       align-items: center;
       padding: 6px 4px;
-      font-size: 16px;
-      line-height: 2;
+      font-size: 13px;
+      line-height: 1.85;
       color: #0f172a;
     }
 
@@ -838,7 +838,7 @@
     .density-6 .ethics-intro { font-size: 10px; margin-bottom: 4px; }
     .density-6 .ethics-list { font-size: 10px; gap: 3px; line-height: 1.35; }
     .density-6 .ethics-bullet { width: 16px; height: 16px; font-size: 9px; }
-    .density-6 .clearance-body { font-size: 13px; line-height: 1.65; }
+    .density-6 .clearance-body { font-size: 11px; line-height: 1.65; }
     .density-6 .card-footer { font-size: 9.5px; padding-top: 5px; }
 
     .density-2 .doc-card { padding: 20px 26px; }
@@ -848,7 +848,7 @@
     .density-2 .card-meta { font-size: 14px; padding: 10px 14px; gap: 8px; }
     .density-2 .ethics-intro { font-size: 13.5px; margin-bottom: 8px; }
     .density-2 .ethics-list { font-size: 13.5px; gap: 9px; line-height: 1.75; }
-    .density-2 .clearance-body { font-size: 20px; line-height: 2.1; }
+    .density-2 .clearance-body { font-size: 17px; line-height: 2.1; }
     .density-2 .card-footer { font-size: 13px; padding-top: 10px; }
 
     .density-1 .doc-card { padding: 34px 40px; }
@@ -859,7 +859,7 @@
     .density-1 .ethics-intro { font-size: 16px; margin-bottom: 12px; }
     .density-1 .ethics-list { font-size: 17px; gap: 14px; line-height: 2; }
     .density-1 .ethics-bullet { width: 26px; height: 26px; font-size: 13px; }
-    .density-1 .clearance-body { font-size: 25px; line-height: 2.4; }
+    .density-1 .clearance-body { font-size: 21px; line-height: 2.4; }
     .density-1 .card-footer { font-size: 16px; padding-top: 14px; }
 
     /* Toast */
@@ -936,7 +936,7 @@
 
       .a4-sheet {
         width: 100% !important;
-        max-width: none !important;
+        max-width: 100% !important; overflow: hidden !important;
         height: 279mm !important;
         min-height: 279mm !important;
         box-shadow: none !important;
@@ -1364,12 +1364,12 @@
       return `
               <div class="card-top">
                 <div class="card-header-row">
-                  <div class="card-header-brand">
+                  
                     ${rightLogo}
                     <div class="card-header-sub">
-                      <span>${escapeHtml(state.directorateName)}</span> | <span>${escapeHtml(state.adminName)}</span> | <span class="card-header-dept">${escapeHtml(state.deptName)}</span>
+                      <div>${escapeHtml(state.directorateName)}</div><div>${escapeHtml(state.adminName)}</div><div class="card-header-dept">${escapeHtml(state.deptName)}</div>
                     </div>
-                  </div>
+                  
                   ${leftLogo}
                 </div>
                 <div class="card-title-wrap">
