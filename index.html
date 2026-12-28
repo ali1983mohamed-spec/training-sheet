@@ -1039,6 +1039,14 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="9 15 11 17 15 13"></polyline></svg>
             <span>إخلاء طرف متدرب</span>
           </button>
+          <button type="button" id="modeStatement" class="mode-card-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>إفادة</span>
+          </button>
+          <button type="button" id="modeAttendance30k" class="mode-card-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            <span>إفادة حضور (30 ألف معلم)</span>
+          </button>
         </div>
       </section>
 
@@ -1086,7 +1094,7 @@
           </div>
           <div class="field">
             <label for="trainingVenue" class="field-label">مقر التدريب (اختياري)</label>
-            <input type="text" id="trainingVenue" class="text-input" placeholder="مثال: قاعة الإدارة" /></div><div id="clearanceExtraFields" style="display:none;grid-column:1/-1;margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:8px;"><div class="field"><label for="schoolName" class="field-label">مدير مدرسة (اختياري)</label><input type="text" id="schoolName" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="field"><label for="absenceDays" class="field-label">أيام الغياب (اختياري)</label><input type="text" id="absenceDays" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="grid-2"><div class="field"><label for="dateFrom" class="field-label">من تاريخ</label><input type="text" id="dateFrom" class="text-input" placeholder="مثال: 2026/12/20" /></div><div class="field"><label for="dateTo" class="field-label">إلى تاريخ</label><input type="text" id="dateTo" class="text-input" placeholder="مثال: 2026/12/24" /></div></div><div class="field"><label for="trainingTime" class="field-label">الساعة</label><input type="text" id="trainingTime" class="text-input" placeholder="مثال: 9:00 ص / ظ" /></div></div><div>
+            <input type="text" id="trainingVenue" class="text-input" placeholder="مثال: قاعة الإدارة" /></div><div id="clearanceExtraFields" style="display:none;grid-column:1/-1;margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:8px;"><div class="field"><label for="schoolName" class="field-label">مدير مدرسة (اختياري)</label><input type="text" id="schoolName" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="field"><label for="absenceDays" class="field-label">أيام الغياب (اختياري)</label><input type="text" id="absenceDays" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="grid-2"><div class="field"><label for="dateFrom" class="field-label">من تاريخ</label><input type="text" id="dateFrom" class="text-input" placeholder="مثال: 2026/12/20" /></div><div class="field"><label for="dateTo" class="field-label">إلى تاريخ</label><input type="text" id="dateTo" class="text-input" placeholder="مثال: 2026/12/24" /></div></div><div class="field"><label for="trainingTime" class="field-label">الساعة</label><input type="text" id="trainingTime" class="text-input" placeholder="مثال: 9:00 ص / ظ" /></div><div id="attendance30kFields" class="grid-2" style="display:none;"><div class="field"><label for="batchNumber" class="field-label">الدفعة</label><input type="text" id="batchNumber" class="text-input" placeholder="مثال: الرابعة" /></div><div class="field"><label for="specialtyName" class="field-label">التخصص</label><input type="text" id="specialtyName" class="text-input" placeholder="مثال: معلم فصل" /></div></div></div><div>
           </div>
         </div>
       </section>
@@ -1221,7 +1229,7 @@
   <script>
     const STORAGE_KEY = 'abuqirqas_training_sheet_offline_v1';
 
-    const DEFAULT_STATE = { schoolName: '', absenceDays: '', dateFrom: '', dateTo: '', trainingTime: '', wideClearance: true, specialistName: '', centerManagerName: '',
+    const DEFAULT_STATE = { schoolName: '', absenceDays: '', dateFrom: '', dateTo: '', trainingTime: '', wideClearance: true, specialistName: '', centerManagerName: '', batchNumber: '', specialtyName: '', adminStaffName: '',
       showLogos: true,
       rightLogoSrc: 'logo-admin.png',
       leftLogoSrc: 'logo-training.png',
@@ -1461,7 +1469,7 @@
       `;
     }
 
-    function renderPreview() {
+    function renderStatementCard(traineeName) { const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="grid-template-columns:repeat(2,1fr);"><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderAttendance30kCard(traineeName) { const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _batch = state.batchNumber && state.batchNumber.trim() ? `<span class="dotted-fill short-fill" style="min-width:65px">${escapeHtml(state.batchNumber.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:65px">&nbsp;</span>`; const _spec = state.specialtyName && state.specialtyName.trim() ? `<span class="dotted-fill short-fill" style="min-width:75px">${escapeHtml(state.specialtyName.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:75px">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _adm = state.adminStaffName && state.adminStaffName.trim() ? escapeHtml(state.adminStaffName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة حضور')}<div class="clearance-lines"><div class="clearance-line"><span>الأستاذ /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر تدريب التأهيل التربوي والبدني لمسابقة 30 ألف معلم — الدفعة</span>${_batch}<span>(تخصص:</span>${_spec}<span>)</span></div><div class="clearance-line"><span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>إداري التدريب:</strong> ${_adm}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderPreview() {
       const wrapper = document.getElementById('preview-wrapper');
       if (!wrapper) return;
 
@@ -1478,7 +1486,7 @@
             : `${totalPages} صفحات (A4)`;
       }
 
-      const isWideClearance = state.docMode === 'clearance' && state.wideClearance; const gridClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'cols-1-rows-4' : (isWideClearance && perPage === 2) ? 'cols-1-rows-2' : getGridClass(perPage); const densityClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'density-4-wide' : (isWideClearance && perPage === 2) ? 'density-3-wide' : 'density-' + perPage;
+      const isWideClearance = ['clearance','statement','attendance30k'].includes(state.docMode) && state.wideClearance; const gridClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'cols-1-rows-4' : (isWideClearance && perPage === 2) ? 'cols-1-rows-2' : getGridClass(perPage); const densityClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'density-4-wide' : (isWideClearance && perPage === 2) ? 'density-3-wide' : 'density-' + perPage;
       const cutClass = state.showCutLines && perPage > 1 ? 'show-cut-lines' : '';
 
       let html = '';
@@ -1490,7 +1498,7 @@
         }
 
         const cardsHtml = pageSlice.map(name =>
-          state.docMode === 'ethics' ? renderEthicsCard(name) : renderClearanceCard(name)
+          state.docMode === 'ethics' ? renderEthicsCard(name) : state.docMode === 'clearance' ? renderClearanceCard(name) : state.docMode === 'statement' ? renderStatementCard(name) : renderAttendance30kCard(name)
         ).join('');
 
         html += `
@@ -1542,9 +1550,9 @@
       });
     }
 
-    function syncControlsUI() { const _ce = document.getElementById('clearanceExtraFields'); if (_ce) _ce.style.display = state.docMode === 'clearance' ? 'block' : 'none'; ['schoolName','absenceDays','dateFrom','dateTo','trainingTime'].forEach(k => { const el = document.getElementById(k); if (el) el.value = state[k] || ''; }); const _tw = document.getElementById('toggleWideLayout'); if (_tw) _tw.classList.toggle('active', Boolean(state.wideClearance));
+    function syncControlsUI() { const _ce = document.getElementById('clearanceExtraFields'); if (_ce) _ce.style.display = ['clearance','statement','attendance30k'].includes(state.docMode) ? 'block' : 'none'; const _a30 = document.getElementById('attendance30kFields'); if (_a30) _a30.style.display = state.docMode === 'attendance30k' ? 'grid' : 'none'; ['schoolName','absenceDays','dateFrom','dateTo','trainingTime','batchNumber','specialtyName'].forEach(k => { const el = document.getElementById(k); if (el) el.value = state[k] || ''; }); const _tw = document.getElementById('toggleWideLayout'); if (_tw) _tw.classList.toggle('active', Boolean(state.wideClearance));
       document.getElementById('modeEthics').classList.toggle('active', state.docMode === 'ethics');
-      document.getElementById('modeClearance').classList.toggle('active', state.docMode === 'clearance');
+      document.getElementById('modeClearance').classList.toggle('active', state.docMode === 'clearance'); document.getElementById('modeStatement').classList.toggle('active', state.docMode === 'statement'); document.getElementById('modeAttendance30k').classList.toggle('active', state.docMode === 'attendance30k');
       document.getElementById('ethicsEditorSection').classList.toggle('hidden', state.docMode !== 'ethics');
 
       document.getElementById('traineeModeBlank').classList.toggle('active', state.traineeMode === 'blank');
@@ -1649,7 +1657,7 @@
       showToast('تم تحميل الملف — افتحه على جهازك بدون نت وسيفتح نافذة الطباعة مباشرة');
     }
 
-    function bindEvents() { ['schoolName','absenceDays','dateFrom','dateTo','trainingTime'].forEach(k => { const el = document.getElementById(k); if (el) el.addEventListener('input', (e) => { state[k] = e.target.value; saveState(); renderPreview(); }); }); const _twBtn = document.getElementById('toggleWideLayout'); if (_twBtn) _twBtn.addEventListener('click', () => { state.wideClearance = !state.wideClearance; saveState(); syncControlsUI(); renderPreview(); });
+    function bindEvents() { ['schoolName','absenceDays','dateFrom','dateTo','trainingTime','batchNumber','specialtyName'].forEach(k => { const el = document.getElementById(k); if (el) el.addEventListener('input', (e) => { state[k] = e.target.value; saveState(); renderPreview(); }); }); const _msBtn = document.getElementById('modeStatement'); if (_msBtn) _msBtn.addEventListener('click', () => { state.docMode = 'statement'; saveState(); syncControlsUI(); renderPreview(); }); const _ma30Btn = document.getElementById('modeAttendance30k'); if (_ma30Btn) _ma30Btn.addEventListener('click', () => { state.docMode = 'attendance30k'; saveState(); syncControlsUI(); renderPreview(); }); const _twBtn = document.getElementById('toggleWideLayout'); if (_twBtn) _twBtn.addEventListener('click', () => { state.wideClearance = !state.wideClearance; saveState(); syncControlsUI(); renderPreview(); });
       document.getElementById('toggleLogos').addEventListener('change', (e) => {
         state.showLogos = e.target.checked;
         saveState();
