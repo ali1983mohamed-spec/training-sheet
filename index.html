@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -1066,10 +1067,11 @@
 
         <div class="field">
           <span class="field-label">طريقة إدخال اسم المتدرب</span>
-          <div class="segmented">
+          <div class="segmented" style="grid-template-columns:repeat(4,1fr);">
             <button type="button" id="traineeModeBlank" class="seg-btn active">فارغ (يدوي)</button>
             <button type="button" id="traineeModeSingle" class="seg-btn">اسم واحد</button>
             <button type="button" id="traineeModeList" class="seg-btn">قائمة أسماء</button>
+            <button type="button" id="traineeModeExcel" class="seg-btn">ملف إكسيل</button>
           </div>
         </div>
 
@@ -1085,6 +1087,39 @@
           </div>
           <textarea id="traineeListInput" rows="4" class="text-area" placeholder="أحمد محمود علي&#10;فاطمة حسن إبراهيم&#10;محمود سيد عبد الله&#10;سارة جمال محمد"></textarea>
           <p class="hint-text">تُوزَّع الأسماء تلقائياً على عدد الصفحات المطلوب للطباعة دفعة واحدة.</p>
+        </div>
+
+        <div id="excelTraineeWrap" class="field hidden">
+          <div class="row-between" style="margin-bottom:5px;">
+            <label for="excelFileInput" class="field-label" style="margin:0;">ملف إكسيل (.xlsx / .xls / .csv)</label>
+            <span id="excelCountBadge" class="pill-teal">لم يتم رفع ملف</span>
+          </div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="text-input" />
+          <div id="excelMappingWrap" class="hidden" style="margin-top:8px;">
+            <div id="excelSheetWrap" class="field hidden" style="margin-bottom:6px;">
+              <label for="excelSheetSelect" class="field-label">ورقة العمل (Sheet)</label>
+              <select id="excelSheetSelect" class="text-input"></select>
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label for="excelNameCol" class="field-label">عمود اسم المتدرب</label>
+              <select id="excelNameCol" class="text-input"></select>
+            </div>
+            <div class="grid-2" style="gap:6px;margin-bottom:6px;">
+              <div class="field" style="margin:0;">
+                <label for="excelSchoolCol" class="field-label">المدرسة / جهة العمل (اختياري)</label>
+                <select id="excelSchoolCol" class="text-input"></select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="excelSpecialtyCol" class="field-label">التخصص (اختياري)</label>
+                <select id="excelSpecialtyCol" class="text-input"></select>
+              </div>
+            </div>
+            <div class="grid-2" style="gap:6px;">
+              <button type="button" id="btnApplyExcel" class="seg-btn active">تحديث المعاينة بالأسماء</button>
+              <button type="button" id="btnClearExcel" class="seg-btn">مسح الملف</button>
+            </div>
+          </div>
+          <p class="hint-text">ارفع ملف إكسيل أو CSV ليتم استخراج أسماء المتدربين وتوزيعهم على البطاقات تلقائياً.</p>
         </div>
 
         <div class="grid-2">
@@ -1311,6 +1346,121 @@
       }, 2800);
     }
 
+    let excelWorkbook = null;
+    let excelRows = []; // array of objects { name, school, specialty }
+
+    function normalizeTraineeObj(trainee) {
+      if (trainee && typeof trainee === 'object') {
+        return {
+          name: String(trainee.name || '').trim(),
+          school: String(trainee.school || '').trim(),
+          specialty: String(trainee.specialty || '').trim()
+        };
+      }
+      return { name: String(trainee || '').trim(), school: '', specialty: '' };
+    }
+
+    function getTraineeRecordsList() {
+      if (state.traineeMode === 'blank') {
+        return Array.from({ length: state.perPage }, () => ({ name: '', school: '', specialty: '' }));
+      }
+      if (state.traineeMode === 'single') {
+        return Array.from({ length: state.perPage }, () => ({ name: state.singleTraineeName.trim(), school: '', specialty: '' }));
+      }
+      if (state.traineeMode === 'excel') {
+        if (!excelRows || excelRows.length === 0) {
+          return Array.from({ length: state.perPage }, () => ({ name: '', school: '', specialty: '' }));
+        }
+        return excelRows;
+      }
+      const lines = state.traineeListText
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (lines.length === 0) {
+        return Array.from({ length: state.perPage }, () => ({ name: '', school: '', specialty: '' }));
+      }
+      return lines.map(name => ({ name, school: '', specialty: '' }));
+    }
+
+    function updateExcelBadge() {
+      const badge = document.getElementById('excelCountBadge');
+      if (!badge) return;
+      if (!excelWorkbook) {
+        badge.textContent = 'لم يتم رفع ملف';
+      } else {
+        badge.textContent = `تم استيراد ${excelRows.length} متدرب`;
+      }
+    }
+
+    function populateExcelColumns(sheetName) {
+      const nameSel = document.getElementById('excelNameCol');
+      const schoolSel = document.getElementById('excelSchoolCol');
+      const specSel = document.getElementById('excelSpecialtyCol');
+      if (!excelWorkbook || !nameSel || !schoolSel || !specSel) return;
+      const sheet = excelWorkbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => String(c || '').trim() !== ''));
+      const headers = headerIdx >= 0 ? rows[headerIdx].map((h, i) => String(h || '').trim() || `عمود ${i + 1}`) : [];
+      const fillSelect = (sel, allowEmpty) => {
+        sel.innerHTML = '';
+        if (allowEmpty) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '— بدون —';
+          sel.appendChild(opt);
+        }
+        headers.forEach((h, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = h;
+          sel.appendChild(opt);
+        });
+      };
+      fillSelect(nameSel, false);
+      fillSelect(schoolSel, true);
+      fillSelect(specSel, true);
+      const foundName = headers.findIndex(h => h.includes('الاسم') || h.includes('اسم') || h.includes('المتدرب'));
+      const foundSchool = headers.findIndex(h => h.includes('المدرسة') || h.includes('مدرسة'));
+      const foundSpec = headers.findIndex(h => h.includes('التخصص') || h.includes('تخصص'));
+      if (foundName >= 0) nameSel.value = String(foundName);
+      if (foundSchool >= 0) schoolSel.value = String(foundSchool);
+      if (foundSpec >= 0) specSel.value = String(foundSpec);
+      extractExcelRows();
+    }
+
+    function extractExcelRows() {
+      const sheetSel = document.getElementById('excelSheetSelect');
+      const nameSel = document.getElementById('excelNameCol');
+      const schoolSel = document.getElementById('excelSchoolCol');
+      const specSel = document.getElementById('excelSpecialtyCol');
+      if (!excelWorkbook || !sheetSel || !nameSel) {
+        excelRows = [];
+        updateExcelBadge();
+        return;
+      }
+      const sheetName = sheetSel.value || excelWorkbook.SheetNames[0];
+      const sheet = excelWorkbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => String(c || '').trim() !== ''));
+      if (headerIdx < 0) {
+        excelRows = [];
+        updateExcelBadge();
+        return;
+      }
+      const nameIdx = parseInt(nameSel.value, 10);
+      const schoolIdx = schoolSel && schoolSel.value !== '' ? parseInt(schoolSel.value, 10) : -1;
+      const specIdx = specSel && specSel.value !== '' ? parseInt(specSel.value, 10) : -1;
+      excelRows = rows.slice(headerIdx + 1)
+        .map(r => ({
+          name: nameIdx >= 0 ? String(r[nameIdx] || '').trim() : '',
+          school: schoolIdx >= 0 ? String(r[schoolIdx] || '').trim() : '',
+          specialty: specIdx >= 0 ? String(r[specIdx] || '').trim() : ''
+        }))
+        .filter(item => item.name !== '');
+      updateExcelBadge();
+    }
+
     function getTraineeNamesList() {
       if (state.traineeMode === 'blank') {
         return Array.from({ length: state.perPage }, () => '');
@@ -1387,7 +1537,7 @@
       `;
     }
 
-    function renderEthicsCard(traineeName) {
+    function renderEthicsCard(traineeObj) { const _tr = normalizeTraineeObj(traineeObj); const traineeName = _tr.name;
       const progMinW = state.perPage === 1 ? 260 : state.perPage === 2 ? 200 : state.perPage === 6 ? 95 : 130;
       const nameMinW = state.perPage === 1 ? 260 : state.perPage === 2 ? 200 : state.perPage === 6 ? 95 : 130;
       const dateMinW = state.perPage === 1 ? 150 : state.perPage === 6 ? 70 : 95;
@@ -1437,7 +1587,7 @@
       `;
     }
 
-    function renderClearanceCard(traineeName) { const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? ` بـ ${escapeHtml(state.trainingVenue.trim())}` : ' بـ <span class="dotted-fill empty-fill" style="min-width:130px">&nbsp;</span>'; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _spec = state.specialistName && state.specialistName.trim() ? escapeHtml(state.specialistName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.centerManagerName && state.centerManagerName.trim() ? escapeHtml(state.centerManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إخلاء طرف')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ مدير مدرسة /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>${_venue}</span></div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>المختص:</strong> ${_spec}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير المركز:</strong> ${_mgr}</div></div></article></div>`;
+    function renderClearanceCard(traineeObj) { const _tr = normalizeTraineeObj(traineeObj); const traineeName = _tr.name; const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? ` بـ ${escapeHtml(state.trainingVenue.trim())}` : ' بـ <span class="dotted-fill empty-fill" style="min-width:130px">&nbsp;</span>'; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _spec = state.specialistName && state.specialistName.trim() ? escapeHtml(state.specialistName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.centerManagerName && state.centerManagerName.trim() ? escapeHtml(state.centerManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إخلاء طرف')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ مدير مدرسة /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>${_venue}</span></div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>المختص:</strong> ${_spec}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير المركز:</strong> ${_mgr}</div></div></article></div>`;
       const progMinW = state.perPage === 1 ? 250 : state.perPage === 2 ? 190 : state.perPage === 6 ? 95 : 130;
       const nameMinW = state.perPage === 1 ? 250 : state.perPage === 2 ? 190 : state.perPage === 6 ? 95 : 130;
       const dateMinW = state.perPage === 1 ? 150 : state.perPage === 6 ? 70 : 100;
@@ -1469,11 +1619,11 @@
       `;
     }
 
-    function renderStatementCard(traineeName) { const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="grid-template-columns:repeat(2,1fr);"><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderAttendance30kCard(traineeName) { const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _batch = state.batchNumber && state.batchNumber.trim() ? `<span class="dotted-fill short-fill" style="min-width:65px">${escapeHtml(state.batchNumber.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:65px">&nbsp;</span>`; const _spec = state.specialtyName && state.specialtyName.trim() ? `<span class="dotted-fill short-fill" style="min-width:75px">${escapeHtml(state.specialtyName.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:75px">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _adm = state.adminStaffName && state.adminStaffName.trim() ? escapeHtml(state.adminStaffName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة حضور')}<div class="clearance-lines"><div class="clearance-line"><span>الأستاذ /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر تدريب التأهيل التربوي والبدني لمسابقة 30 ألف معلم — الدفعة</span>${_batch}<span>(تخصص:</span>${_spec}<span>)</span></div><div class="clearance-line"><span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>إداري التدريب:</strong> ${_adm}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderPreview() {
+    function renderStatementCard(traineeObj) { const _tr = normalizeTraineeObj(traineeObj); const traineeName = _tr.name; const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="grid-template-columns:repeat(2,1fr);"><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderAttendance30kCard(traineeObj) { const _tr = normalizeTraineeObj(traineeObj); const traineeName = _tr.name; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _batch = state.batchNumber && state.batchNumber.trim() ? `<span class="dotted-fill short-fill" style="min-width:65px">${escapeHtml(state.batchNumber.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:65px">&nbsp;</span>`; const _spec = state.specialtyName && state.specialtyName.trim() ? `<span class="dotted-fill short-fill" style="min-width:75px">${escapeHtml(state.specialtyName.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:75px">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? `<span class="dotted-fill">${escapeHtml(state.trainingVenue.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill date-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill date-fill">&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;20&nbsp;&nbsp;م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill" style="min-width:85px">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill" style="min-width:85px">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _adm = state.adminStaffName && state.adminStaffName.trim() ? escapeHtml(state.adminStaffName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.trainingManagerName && state.trainingManagerName.trim() ? escapeHtml(state.trainingManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إفادة حضور')}<div class="clearance-lines"><div class="clearance-line"><span>الأستاذ /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر تدريب التأهيل التربوي والبدني لمسابقة 30 ألف معلم — الدفعة</span>${_batch}<span>(تخصص:</span>${_spec}<span>)</span></div><div class="clearance-line"><span>مكان التدريب /</span>${_venue}</div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>إداري التدريب:</strong> ${_adm}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير قسم التدريب:</strong> ${_mgr}</div></div></article></div>`; } function renderPreview() {
       const wrapper = document.getElementById('preview-wrapper');
       if (!wrapper) return;
 
-      const names = getTraineeNamesList();
+      const names = getTraineeRecordsList();
       const perPage = state.perPage;
       const totalPages = Math.max(1, Math.ceil(names.length / perPage));
 
@@ -1494,12 +1644,22 @@
         const pageSlice = [];
         for (let i = 0; i < perPage; i++) {
           const idx = p * perPage + i;
-          pageSlice.push(idx < names.length ? names[idx] : '');
+          pageSlice.push(idx < names.length ? names[idx] : { name: '', school: '', specialty: '' });
         }
 
-        const cardsHtml = pageSlice.map(name =>
-          state.docMode === 'ethics' ? renderEthicsCard(name) : state.docMode === 'clearance' ? renderClearanceCard(name) : state.docMode === 'statement' ? renderStatementCard(name) : renderAttendance30kCard(name)
-        ).join('');
+        const cardsHtml = pageSlice.map(rec => {
+          const obj = normalizeTraineeObj(rec);
+          const prevSchool = state.schoolName;
+          const prevSpec = state.specialtyName;
+          if (obj.school) state.schoolName = obj.school;
+          if (obj.specialty) state.specialtyName = obj.specialty;
+          try {
+            return state.docMode === 'ethics' ? renderEthicsCard(obj) : state.docMode === 'clearance' ? renderClearanceCard(obj) : state.docMode === 'statement' ? renderStatementCard(obj) : renderAttendance30kCard(obj);
+          } finally {
+            state.schoolName = prevSchool;
+            state.specialtyName = prevSpec;
+          }
+        }).join('');
 
         html += `
           <div class="a4-sheet ${densityClass} ${cutClass}">
@@ -1558,9 +1718,12 @@
       document.getElementById('traineeModeBlank').classList.toggle('active', state.traineeMode === 'blank');
       document.getElementById('traineeModeSingle').classList.toggle('active', state.traineeMode === 'single');
       document.getElementById('traineeModeList').classList.toggle('active', state.traineeMode === 'list');
+      document.getElementById('traineeModeExcel')?.classList.toggle('active', state.traineeMode === 'excel');
 
       document.getElementById('singleTraineeWrap').classList.toggle('hidden', state.traineeMode !== 'single');
       document.getElementById('listTraineeWrap').classList.toggle('hidden', state.traineeMode !== 'list');
+      document.getElementById('excelTraineeWrap')?.classList.toggle('hidden', state.traineeMode !== 'excel');
+      updateExcelBadge();
 
       const listCount = state.traineeListText.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
       document.getElementById('traineeCountBadge').textContent = `${listCount} متدرب`;
@@ -1727,6 +1890,85 @@
         state.traineeMode = 'single';
         saveState();
         syncControlsUI();
+        renderPreview();
+      });
+
+      document.getElementById('traineeModeExcel')?.addEventListener('click', () => {
+        state.traineeMode = 'excel';
+        saveState();
+        syncControlsUI();
+        renderPreview();
+      });
+
+      document.getElementById('excelFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          alert('تعذّر تحميل مكتبة قراءة ملفات إكسيل. تأكد من الاتصال بالإنترنت.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            excelWorkbook = XLSX.read(data, { type: 'array' });
+            const sheetSel = document.getElementById('excelSheetSelect');
+            const sheetWrap = document.getElementById('excelSheetWrap');
+            const mapWrap = document.getElementById('excelMappingWrap');
+            if (sheetSel) {
+              sheetSel.innerHTML = '';
+              excelWorkbook.SheetNames.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                sheetSel.appendChild(opt);
+              });
+            }
+            if (sheetWrap) sheetWrap.classList.toggle('hidden', excelWorkbook.SheetNames.length <= 1);
+            if (mapWrap) mapWrap.classList.remove('hidden');
+            populateExcelColumns(excelWorkbook.SheetNames[0]);
+            state.traineeMode = 'excel';
+            saveState();
+            syncControlsUI();
+            renderPreview();
+          } catch (err) {
+            excelWorkbook = null;
+            excelRows = [];
+            updateExcelBadge();
+            alert('تعذّر قراءة ملف الإكسيل. تأكد من صحة صيغة الملف (.xlsx / .xls / .csv).');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      document.getElementById('excelSheetSelect')?.addEventListener('change', (e) => {
+        if (!excelWorkbook) return;
+        populateExcelColumns(e.target.value);
+        renderPreview();
+      });
+
+      ['excelNameCol', 'excelSchoolCol', 'excelSpecialtyCol'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          extractExcelRows();
+          renderPreview();
+        });
+      });
+
+      document.getElementById('btnApplyExcel')?.addEventListener('click', () => {
+        extractExcelRows();
+        renderPreview();
+      });
+
+      document.getElementById('btnClearExcel')?.addEventListener('click', () => {
+        excelWorkbook = null;
+        excelRows = [];
+        const fileInput = document.getElementById('excelFileInput');
+        if (fileInput) fileInput.value = '';
+        const mapWrap = document.getElementById('excelMappingWrap');
+        if (mapWrap) mapWrap.classList.add('hidden');
+        const sheetWrap = document.getElementById('excelSheetWrap');
+        if (sheetWrap) sheetWrap.classList.add('hidden');
+        updateExcelBadge();
         renderPreview();
       });
 
