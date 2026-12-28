@@ -579,7 +579,7 @@
       grid-template-columns: 1fr;
       grid-template-rows: 1fr;
     }
-    .sheet-grid.cols-1-rows-2 {
+    .sheet-grid.cols-1-rows-3 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); } .sheet-grid.cols-1-rows-4 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, 1fr); } .clearance-lines { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 6px 4px; font-size: 13.5px; line-height: 1.65; color: #0f172a; font-weight: 700; } .clearance-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; } .clearance-line .dotted-fill { flex: 1; min-width: 90px; } .clearance-line .dotted-fill.short-fill { flex: 0 0 auto; min-width: 68px; text-align: center; } .density-4-wide .doc-card { padding: 10px 16px; } .density-4-wide .card-header-sub { font-size: 10.5px; } .density-4-wide .card-logo { width: 42px; height: 42px; } .density-4-wide .clearance-lines { font-size: 12.5px; gap: 4px; padding: 4px 2px; } .density-4-wide .card-footer { font-size: 11px; padding-top: 5px; margin-top: 4px; } .density-3-wide .doc-card { padding: 14px 20px; } .density-3-wide .card-logo { width: 48px; height: 48px; } .density-3-wide .clearance-lines { font-size: 14px; gap: 8px; } .density-3-wide .card-footer { font-size: 12px; } .sheet-grid.cols-1-rows-2 {
       grid-template-columns: 1fr;
       grid-template-rows: 1fr 1fr;
     }
@@ -1086,7 +1086,7 @@
           </div>
           <div class="field">
             <label for="trainingVenue" class="field-label">مقر التدريب (اختياري)</label>
-            <input type="text" id="trainingVenue" class="text-input" placeholder="مثال: قاعة الإدارة" />
+            <input type="text" id="trainingVenue" class="text-input" placeholder="مثال: قاعة الإدارة" /></div><div id="clearanceExtraFields" style="display:none;grid-column:1/-1;margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:8px;"><div class="field"><label for="schoolName" class="field-label">مدير مدرسة (اختياري)</label><input type="text" id="schoolName" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="field"><label for="absenceDays" class="field-label">أيام الغياب (اختياري)</label><input type="text" id="absenceDays" class="text-input" placeholder="فارغ للكتابة اليدوية" /></div><div class="grid-2"><div class="field"><label for="dateFrom" class="field-label">من تاريخ</label><input type="text" id="dateFrom" class="text-input" placeholder="مثال: 2026/12/20" /></div><div class="field"><label for="dateTo" class="field-label">إلى تاريخ</label><input type="text" id="dateTo" class="text-input" placeholder="مثال: 2026/12/24" /></div></div><div class="field"><label for="trainingTime" class="field-label">الساعة</label><input type="text" id="trainingTime" class="text-input" placeholder="مثال: 9:00 ص / ظ" /></div></div><div>
           </div>
         </div>
       </section>
@@ -1106,7 +1106,7 @@
             <button type="button" data-perpage="1" class="perpage-btn">1 (كامل)</button>
             <button type="button" data-perpage="2" class="perpage-btn">2 في الورقة</button>
             <button type="button" data-perpage="4" class="perpage-btn active">4 في الورقة</button>
-            <button type="button" data-perpage="6" class="perpage-btn">6 في الورقة</button>
+            <button type="button" data-perpage="6" class="perpage-btn">6 في الورقة</button><button type="button" id="toggleWideLayout" class="perpage-btn" style="grid-column:1/-1;margin-top:4px;font-weight:700;">تخطيط عرضي (شرائح فوق بعض مثل الإخلاء المطبوع)</button>
           </div>
         </div>
 
@@ -1221,7 +1221,7 @@
   <script>
     const STORAGE_KEY = 'abuqirqas_training_sheet_offline_v1';
 
-    const DEFAULT_STATE = {
+    const DEFAULT_STATE = { schoolName: '', absenceDays: '', dateFrom: '', dateTo: '', trainingTime: '', wideClearance: true, specialistName: '', centerManagerName: '',
       showLogos: true,
       rightLogoSrc: 'logo-admin.png',
       leftLogoSrc: 'logo-training.png',
@@ -1429,7 +1429,7 @@
       `;
     }
 
-    function renderClearanceCard(traineeName) {
+    function renderClearanceCard(traineeName) { const _school = state.schoolName && state.schoolName.trim() ? `<span class="dotted-fill">${escapeHtml(state.schoolName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _trainee = traineeName && traineeName.trim() ? `<span class="dotted-fill">${escapeHtml(traineeName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _prog = state.programName && state.programName.trim() ? `<span class="dotted-fill">${escapeHtml(state.programName.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _venue = state.trainingVenue && state.trainingVenue.trim() ? ` بـ ${escapeHtml(state.trainingVenue.trim())}` : ' بمركز مصادر التعلم'; const _dFrom = state.dateFrom && state.dateFrom.trim() ? `<span class="dotted-fill short-fill">${escapeHtml(state.dateFrom.trim())}</span>` : `<span class="dotted-fill short-fill">  /  / 20م</span>`; const _dTo = state.dateTo && state.dateTo.trim() ? `<span class="dotted-fill short-fill">${escapeHtml(state.dateTo.trim())}</span>` : `<span class="dotted-fill short-fill">  /  / 20م</span>`; const _time = state.trainingTime && state.trainingTime.trim() ? `<span class="dotted-fill short-fill">${escapeHtml(state.trainingTime.trim())}</span>` : `<span class="dotted-fill short-fill">&nbsp;</span>`; const _abs = state.absenceDays && state.absenceDays.trim() ? `<span class="dotted-fill">${escapeHtml(state.absenceDays.trim())}</span>` : `<span class="dotted-fill">&nbsp;</span>`; const _spec = state.specialistName && state.specialistName.trim() ? escapeHtml(state.specialistName.trim()) : '....................'; const _off = state.officerName && state.officerName.trim() ? escapeHtml(state.officerName.trim()) : '....................'; const _mgr = state.centerManagerName && state.centerManagerName.trim() ? escapeHtml(state.centerManagerName.trim()) : '....................'; return `<div class="cut-guide-cell"><article class="doc-card theme-${state.theme}">${renderHeaderHtml('إخلاء طرف')}<div class="clearance-lines"><div class="clearance-line"><span>السيد الأستاذ مدير مدرسة /</span>${_school}</div><div class="clearance-line"><span>نحيط علم سيادتكم بأن السيد /</span>${_trainee}</div><div class="clearance-line"><span>قد حضر برنامج /</span>${_prog}<span>${_venue}</span></div><div class="clearance-line"><span>في الفترة من</span>${_dFrom}<span>إلى</span>${_dTo}<span>الساعة</span>${_time}<span>ص / ظ</span></div><div class="clearance-line"><span>وأيام الغياب /</span>${_abs}</div></div><div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>المختص:</strong> ${_spec}</div><div><strong>مسؤول التدريب:</strong> ${_off}</div><div><strong>مدير المركز:</strong> ${_mgr}</div></div></article></div>`;
       const progMinW = state.perPage === 1 ? 250 : state.perPage === 2 ? 190 : state.perPage === 6 ? 95 : 130;
       const nameMinW = state.perPage === 1 ? 250 : state.perPage === 2 ? 190 : state.perPage === 6 ? 95 : 130;
       const dateMinW = state.perPage === 1 ? 150 : state.perPage === 6 ? 70 : 100;
@@ -1478,7 +1478,7 @@
             : `${totalPages} صفحات (A4)`;
       }
 
-      const gridClass = getGridClass(perPage);
+      const isWideClearance = state.docMode === 'clearance' && state.wideClearance; const gridClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'cols-1-rows-4' : (isWideClearance && perPage === 2) ? 'cols-1-rows-2' : getGridClass(perPage); const densityClass = (isWideClearance && (perPage === 4 || perPage === 6)) ? 'density-4-wide' : (isWideClearance && perPage === 2) ? 'density-3-wide' : 'density-' + perPage;
       const cutClass = state.showCutLines && perPage > 1 ? 'show-cut-lines' : '';
 
       let html = '';
@@ -1494,7 +1494,7 @@
         ).join('');
 
         html += `
-          <div class="a4-sheet density-${perPage} ${cutClass}">
+          <div class="a4-sheet ${densityClass} ${cutClass}">
             ${totalPages > 1 ? `<div class="sheet-page-label no-print">صفحة ${p + 1} من ${totalPages}</div>` : ''}
             <div class="sheet-grid ${gridClass}">${cardsHtml}</div>
           </div>
@@ -1542,7 +1542,7 @@
       });
     }
 
-    function syncControlsUI() {
+    function syncControlsUI() { const _ce = document.getElementById('clearanceExtraFields'); if (_ce) _ce.style.display = state.docMode === 'clearance' ? 'block' : 'none'; ['schoolName','absenceDays','dateFrom','dateTo','trainingTime'].forEach(k => { const el = document.getElementById(k); if (el) el.value = state[k] || ''; }); const _tw = document.getElementById('toggleWideLayout'); if (_tw) _tw.classList.toggle('active', Boolean(state.wideClearance));
       document.getElementById('modeEthics').classList.toggle('active', state.docMode === 'ethics');
       document.getElementById('modeClearance').classList.toggle('active', state.docMode === 'clearance');
       document.getElementById('ethicsEditorSection').classList.toggle('hidden', state.docMode !== 'ethics');
@@ -1649,7 +1649,7 @@
       showToast('تم تحميل الملف — افتحه على جهازك بدون نت وسيفتح نافذة الطباعة مباشرة');
     }
 
-    function bindEvents() {
+    function bindEvents() { ['schoolName','absenceDays','dateFrom','dateTo','trainingTime'].forEach(k => { const el = document.getElementById(k); if (el) el.addEventListener('input', (e) => { state[k] = e.target.value; saveState(); renderPreview(); }); }); const _twBtn = document.getElementById('toggleWideLayout'); if (_twBtn) _twBtn.addEventListener('click', () => { state.wideClearance = !state.wideClearance; saveState(); syncControlsUI(); renderPreview(); });
       document.getElementById('toggleLogos').addEventListener('change', (e) => {
         state.showLogos = e.target.checked;
         saveState();
