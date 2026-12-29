@@ -901,7 +901,21 @@
       .hide-sm {
         display: none;
       }
-    }
+    }    /* Login Overlay */
+#loginOverlay { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#loginOverlay.hidden { display: none !important; }
+.login-card { width: 100%; max-width: 400px; background: #ffffff; border-radius: 20px; padding: 28px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); text-align: center; }
+.login-logo { width: 72px; height: 72px; object-fit: contain; border-radius: 50%; margin: 0 auto 12px auto; display: block; }
+.login-title { margin: 0 0 4px 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+.login-sub { margin: 0 0 20px 0; font-size: 12.5px; color: #475569; font-weight: 600; }
+.login-form { display: flex; flex-direction: column; gap: 12px; text-align: right; }
+.login-error { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; text-align: center; display: none; }
+.login-error.visible { display: block; }
+.login-pass-wrap { position: relative; }
+.login-pass-wrap .text-input { padding-left: 44px; }
+.login-toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 12px; font-weight: 700; padding: 4px 6px; }
+.login-submit { width: 100%; justify-content: center; padding: 11px 16px; font-size: 14px; font-weight: 800; margin-top: 4px; }
+    
 
     /* Print Styles */
     @media print {
@@ -909,7 +923,8 @@
         size: A4 portrait;
         margin: 8mm;
       }
-
+      #loginOverlay { display: none !important; }
+      
       body {
         background: #ffffff !important;
         margin: 0 !important;
@@ -960,7 +975,33 @@
   </style>
 </head>
 <body>
-
+<div id="loginOverlay" class="no-print" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+<div class="login-card">
+<img src="logo-admin.png" alt="شعار الإدارة" class="login-logo" onerror="this.style.display='none'" />
+<h2 id="loginTitle" class="login-title">مصمم أوراق التدريب</h2>
+<p class="login-sub">إدارة أبوقرقاص التعليمية — قسم التدريب</p>
+<form id="loginForm" class="login-form" autocomplete="off">
+<div class="field" style="margin:0;">
+<label for="loginUser" class="field-label">اسم المستخدم</label>
+<input type="text" id="loginUser" class="text-input" placeholder="أدخل اسم المستخدم" required autocomplete="username" />
+</div>
+<div class="field" style="margin:0;">
+<label for="loginPass" class="field-label">كلمة المرور</label>
+<div class="login-pass-wrap">
+<input type="password" id="loginPass" class="text-input" placeholder="أدخل كلمة المرور" required autocomplete="current-password" />
+<button type="button" id="toggleLoginPass" class="login-toggle-pass">إظهار</button>
+</div>
+</div>
+<label class="check-label" style="margin-top:2px;">
+<input type="checkbox" id="rememberLogin" />
+<span>تذكر دخولي على هذا الجهاز</span>
+</label>
+<div id="loginError" class="login-error">اسم المستخدم أو كلمة المرور غير صحيحة</div>
+<button type="submit" class="btn btn-primary login-submit">تسجيل الدخول</button>
+</form>
+</div>
+</div>
+  
   <!-- Header -->
   <header class="app-header no-print">
     <div class="header-inner">
@@ -1011,6 +1052,9 @@
             <rect x="6" y="14" width="12" height="8"></rect>
           </svg>
           <span>طباعة / PDF</span>
+        </button>
+        <button type="button" id="btnLogout" class="btn btn-dark" title="تسجيل الخروج من الأداة">
+  <span>خروج</span>
         </button>
       </div>
     </div>
@@ -2075,13 +2119,94 @@
 
       window.addEventListener('resize', applyMobileTabs);
     }
+const AUTH_SESSION_KEY = 'abuqirqas_training_auth_v1';
+const AUTH_USER_HASH = '94419b99b12c11133a4dfeccc3e17885974beb48f7827c48239aabfbcad238d8';
+const AUTH_PASS_HASH = 'e42b823b0342f0ce3570f81cabd0c2baa4173038f1e8a0a43e0eff8727f959f9';
 
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function isAuthValid() {
+  try {
+    return sessionStorage.getItem(AUTH_SESSION_KEY) === '1' || localStorage.getItem(AUTH_SESSION_KEY) === '1';
+  } catch (e) { return false; }
+}
+
+function updateAuthUI() {
+  const overlay = document.getElementById('loginOverlay');
+  if (!overlay) return;
+  if (isAuthValid()) {
+    overlay.classList.add('hidden');
+  } else {
+    overlay.classList.remove('hidden');
+  }
+}
+
+function bindAuthEvents() {
+  updateAuthUI();
+  const toggleBtn = document.getElementById('toggleLoginPass');
+  const passInput = document.getElementById('loginPass');
+  if (toggleBtn && passInput) {
+    toggleBtn.addEventListener('click', () => {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      toggleBtn.textContent = isPass ? 'إخفاء' : 'إظهار';
+    });
+  }
+  const loginForm = document.getElementById('loginForm');
+  const loginError = document.getElementById('loginError');
+  const userInput = document.getElementById('loginUser');
+  const rememberCheck = document.getElementById('rememberLogin');
+  if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (loginError) loginError.classList.remove('visible');
+      const user = (userInput ? userInput.value : '').trim().toLowerCase();
+      const pass = passInput ? passInput.value : '';
+      const userHash = await sha256Hex(user);
+      const passHash = await sha256Hex(pass);
+      if (userHash === AUTH_USER_HASH && passHash === AUTH_PASS_HASH) {
+        try {
+          if (rememberCheck && rememberCheck.checked) {
+            localStorage.setItem(AUTH_SESSION_KEY, '1');
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+          } else {
+            sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+            localStorage.removeItem(AUTH_SESSION_KEY);
+          }
+        } catch (err) {}
+        if (userInput) userInput.value = '';
+        if (passInput) passInput.value = '';
+        updateAuthUI();
+        if (typeof showToast === 'function') showToast('تم تسجيل الدخول بنجاح');
+      } else {
+        if (loginError) loginError.classList.add('visible');
+      }
+    });
+  }
+  const btnLogout = document.getElementById('btnLogout');
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (err) {}
+      if (loginError) loginError.classList.remove('visible');
+      updateAuthUI();
+    });
+  }
+}
+    
     window.addEventListener('DOMContentLoaded', () => {
       syncControlsUI();
       renderEthicsEditor();
       renderPreview();
       bindEvents();
       applyMobileTabs();
+      bindAuthEvents();
     });
   </script>
 </body>
