@@ -914,7 +914,7 @@
 .login-pass-wrap { position: relative; }
 .login-pass-wrap .text-input { padding-left: 44px; }
 .login-toggle-pass { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 12px; font-weight: 700; padding: 4px 6px; }
-.login-submit { width: 100%; justify-content: center; padding: 11px 16px; font-size: 14px; font-weight: 800; margin-top: 4px; }
+.login-submit { width: 100%; justify-content: center; padding: 11px 16px; font-size: 14px; font-weight: 800; margin-top: 4px; } .login-close { display: block; width: 100%; margin-top: 10px; padding: 8px 12px; background: transparent; border: none; color: #64748b; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: underline; } .login-close:hover { color: #0f172a; } #viewOnlyBanner { max-width: 1440px; margin: 12px auto 0 auto; padding: 0 18px; } .view-only-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 999px; padding: 8px 14px 8px 10px; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08); } .view-only-text { font-size: 13.5px; font-weight: 800; color: #92400e; } .view-only-btn { background: #0f172a; color: #ffffff; border: none; border-radius: 999px; padding: 7px 18px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: inherit; transition: background 0.15s ease; } .view-only-btn:hover { background: #1e293b; } body.view-only .sidebar input, body.view-only .sidebar textarea, body.view-only .sidebar select, body.view-only .sidebar .btn-add-ethic, body.view-only .sidebar .btn-del, body.view-only #btnReset, body.view-only #btnDownloadHtml, body.view-only #btnPrint, body.view-only #resetRightLogo, body.view-only #resetLeftLogo, body.view-only #btnApplyExcel, body.view-only #btnClearExcel { opacity: 0.65; cursor: not-allowed !important; }
     
 
     /* Print Styles */
@@ -923,7 +923,7 @@
         size: A4 portrait;
         margin: 8mm;
       }
-      #loginOverlay { display: none !important; }
+      #loginOverlay { display: none !important; } #viewOnlyBanner { display: none !important; }
       
       body {
         background: #ffffff !important;
@@ -975,7 +975,7 @@
   </style>
 </head>
 <body>
-<div id="loginOverlay" class="no-print" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+<div id="loginOverlay" class="no-print hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
 <div class="login-card">
 <img src="logo-admin.png" alt="شعار الإدارة" class="login-logo" onerror="this.style.display='none'" />
 <h2 id="loginTitle" class="login-title">مصمم أوراق التدريب</h2>
@@ -997,7 +997,7 @@
 <span>تذكر دخولي على هذا الجهاز</span>
 </label>
 <div id="loginError" class="login-error">اسم المستخدم أو كلمة المرور غير صحيحة</div>
-<button type="submit" class="btn btn-primary login-submit">تسجيل الدخول</button>
+<button type="submit" class="btn btn-primary login-submit">تسجيل الدخول</button><button type="button" id="closeLoginBtn" class="login-close">إغلاق / العودة للعرض</button>
 </form>
 </div>
 </div>
@@ -1058,7 +1058,7 @@
         </button>
       </div>
     </div>
-  </header>
+  </header><div id="viewOnlyBanner" class="no-print"><div class="view-only-inner"><span class="view-only-text">وضع العرض فقط — التعديل والإصدار للإدارة فقط</span><button type="button" id="btnOpenLogin" class="view-only-btn">دخول الإدارة</button></div></div>
 
   <!-- Main Workspace -->
   <main class="workspace">
@@ -1733,7 +1733,7 @@
         </div>
       `).join('');
 
-      container.querySelectorAll('.ethic-input').forEach(inp => {
+      if (!isAuthValid()) { container.querySelectorAll('input, button').forEach(el => { el.disabled = true; }); } container.querySelectorAll('.ethic-input').forEach(inp => {
         inp.addEventListener('input', (e) => {
           const idx = Number(e.target.dataset.ethicIndex);
           state.ethicsItems[idx] = e.target.value;
@@ -2138,16 +2138,16 @@ function isAuthValid() {
 function updateAuthUI() {
   const overlay = document.getElementById('loginOverlay');
   if (!overlay) return;
-  if (isAuthValid()) {
+  const loggedIn = isAuthValid(); document.body.classList.toggle('view-only', !loggedIn); const banner = document.getElementById('viewOnlyBanner'); if (banner) banner.style.display = loggedIn ? 'none' : ''; const logoutBtn = document.getElementById('btnLogout'); if (logoutBtn) logoutBtn.style.display = loggedIn ? '' : 'none'; const disSelectors = '#btnReset, #btnDownloadHtml, #btnPrint, #btnAddEthic, #resetRightLogo, #resetLeftLogo, #btnApplyExcel, #btnClearExcel, .delete-ethic-btn, .sidebar input, .sidebar textarea, .sidebar select, .sidebar .btn-del, .sidebar .btn-add-ethic'; document.querySelectorAll(disSelectors).forEach(el => { if (['modeEthics','modeClearance','modeStatement','modeAttendance30k','mobileTabControls','mobileTabPreview'].includes(el.id)) return; el.disabled = !loggedIn; }); if (loggedIn) {
     overlay.classList.add('hidden');
   } else {
-    overlay.classList.remove('hidden');
+    overlay.classList.add('hidden');
   }
 }
 
 function bindAuthEvents() {
   updateAuthUI();
-  const toggleBtn = document.getElementById('toggleLoginPass');
+  const btnOpenLogin = document.getElementById('btnOpenLogin'); if (btnOpenLogin) { btnOpenLogin.addEventListener('click', () => { const ov = document.getElementById('loginOverlay'); if (ov) { ov.classList.remove('hidden'); const u = document.getElementById('loginUser'); if (u) u.focus(); } }); } const closeLoginBtn = document.getElementById('closeLoginBtn'); if (closeLoginBtn) { closeLoginBtn.addEventListener('click', () => { const ov = document.getElementById('loginOverlay'); if (ov) ov.classList.add('hidden'); const err = document.getElementById('loginError'); if (err) err.classList.remove('visible'); }); } const toggleBtn = document.getElementById('toggleLoginPass');
   const passInput = document.getElementById('loginPass');
   if (toggleBtn && passInput) {
     toggleBtn.addEventListener('click', () => {
